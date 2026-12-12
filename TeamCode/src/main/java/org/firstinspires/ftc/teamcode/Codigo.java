@@ -63,7 +63,7 @@ public class Codigo extends OpMode {
 
         if (gamepad1.right_trigger != 0)
         {
-            shooter.setPower(getVoltageCompesatePower(0.5));
+            shooter.setPower(getVoltageCompesatePower(0.95));
         }
         else if (gamepad1.left_trigger!= 0)
         {
