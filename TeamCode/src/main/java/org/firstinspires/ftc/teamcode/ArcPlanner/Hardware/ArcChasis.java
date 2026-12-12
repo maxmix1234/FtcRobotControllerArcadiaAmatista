@@ -41,9 +41,13 @@ public class ArcChasis
      */
     private void configureMotors()
     {
+        // 12-dic, probado en la cancha (2a prueba): con izquierda REVERSE / derecha FORWARD
+        // todo salía al revés (adelante, lado y giro), así que es izquierda FORWARD y derecha
+        // REVERSE. Con el stick hacia arriba (valores negativos) las 4 ruedan hacia adelante.
+        FL.setDirection(DcMotorSimple.Direction.FORWARD);
+        BL.setDirection(DcMotorSimple.Direction.FORWARD);
         FR.setDirection(DcMotorSimple.Direction.REVERSE);
         BR.setDirection(DcMotorSimple.Direction.REVERSE);
-        FL.setDirection(DcMotorSimple.Direction.REVERSE);
 
         DcMotorEx[] motors = {FL, FR, BL, BR};
         for (DcMotorEx motor : motors)

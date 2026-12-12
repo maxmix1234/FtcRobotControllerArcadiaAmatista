@@ -9,7 +9,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.ArcPlanner.Hardware.ArcChasis;
 
-@TeleOp
+@TeleOp(name = "TeleOp")
 public class Codigo extends OpMode {
     private DcMotorEx FL, FR, BL, BR;
 
@@ -43,8 +43,12 @@ public class Codigo extends OpMode {
     public void loop()
     {
         double joystickYL = gamepad1.left_stick_y;
-        double joystickXL = gamepad1.left_stick_x;
-        double joystickXR = gamepad1.right_stick_x;
+        // Negativo: probado 12-dic, el movimiento de lado salía al revés (las llantas mecanum
+        // están cambiadas de adelante para atrás).
+        double joystickXL = -gamepad1.left_stick_x;
+        // Negativo: con las direcciones de ArcChasis (12-dic, probadas en la cancha) así el
+        // stick derecho a la derecha gira a la derecha.
+        double joystickXR = -gamepad1.right_stick_x;
 
         chasis.RobotCentric(joystickXL, joystickYL, joystickXR);
 
