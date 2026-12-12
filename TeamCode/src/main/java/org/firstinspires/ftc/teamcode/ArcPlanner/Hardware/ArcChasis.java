@@ -111,15 +111,44 @@ public class ArcChasis
      */
     public void RobotCentric(double x, double y, double rx)
     {
+        setMecanumPowers(x, y, rx, 0.5);
+    }
+
+    // Signos que usa RobotCentric (los mismos del joystick en TeleOp):
+    //   y negativo = adelante (stick arriba = -1), x positivo = derecha, rx positivo = giro horario.
+    // Si en la prueba el robot se mueve al revés en un eje, cambia el signo correspondiente aquí.
+    private static final double FORWARD_SIGN = -1;
+    private static final double LEFT_SIGN    = -1;
+    private static final double CCW_SIGN     = -1;
+
+    /**
+     * Conducción para el autónomo, en el marco del robot y con convención estándar:
+     * forward = +adelante, left = +izquierda, turnCcw = +giro antihorario. Sin el límite de 0.5 de TeleOp.
+     */
+    public void autoDrive(double forward, double left, double turnCcw)
+    {
+        setMecanumPowers(LEFT_SIGN * left, FORWARD_SIGN * forward, CCW_SIGN * turnCcw, 1.0);
+    }
+
+    public void stop()
+    {
+        FL.setPower(0);
+        FR.setPower(0);
+        BL.setPower(0);
+        BR.setPower(0);
+    }
+
+    private void setMecanumPowers(double x, double y, double rx, double scale)
+    {
         double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1);
 
         double driveY = getVoltageCompesatePower(y);
         double driveX = getVoltageCompesatePower(x);
         double driveRx = getVoltageCompesatePower(rx);
 
-        FL.setPower(((driveY + driveX + driveRx) / denominator) * 0.5);
-        BL.setPower(((driveY - driveX + driveRx) / denominator) * 0.5);
-        FR.setPower(((driveY - driveX - driveRx) / denominator) * 0.5);
-        BR.setPower(((driveY + driveX - driveRx) / denominator) * 0.5);
+        FL.setPower(((driveY + driveX + driveRx) / denominator) * scale);
+        BL.setPower(((driveY - driveX + driveRx) / denominator) * scale);
+        FR.setPower(((driveY - driveX - driveRx) / denominator) * scale);
+        BR.setPower(((driveY + driveX - driveRx) / denominator) * scale);
     }
 }
