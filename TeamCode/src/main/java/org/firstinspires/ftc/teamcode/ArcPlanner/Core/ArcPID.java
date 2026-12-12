@@ -54,6 +54,21 @@ public class ArcPID
         this.tolerance = tolerance;
     }
 
+    private boolean firstRun = true;
+
+    /**
+     * Reinicia el estado interno. Llamar cada vez que cambia el objetivo, para evitar
+     * un salto del término derivativo y un delta time enorme en el primer ciclo.
+     */
+    public void reset()
+    {
+        integralSum = 0;
+        lastError = 0;
+        lastDerivative = 0;
+        firstRun = true;
+        timer.reset();
+    }
+
     /**
      * Calcula la salida del controlador PID en función del valor objetivo y el valor actual.
      */
@@ -61,6 +76,14 @@ public class ArcPID
     {
         // Cálculo del error actual
         double error = target - current;
+
+        if (firstRun)
+        {
+            // Primer ciclo: sin derivada ni integral, solo se inicializa el estado
+            firstRun = false;
+            lastError = error;
+            timer.reset();
+        }
 
         // Obtención del tiempo transcurrido y protección contra división por cero
         double deltaTime = timer.seconds();
