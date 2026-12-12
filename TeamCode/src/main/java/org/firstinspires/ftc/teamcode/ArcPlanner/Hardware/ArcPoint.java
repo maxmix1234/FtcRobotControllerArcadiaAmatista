@@ -66,6 +66,16 @@ public class ArcPoint
     }
 
     /**
+     * Fija la pose inicial del robot en el campo (milímetros y radianes).
+     * Llamar después de reset() y de esperar ~0.3 s a que la IMU se recalibre.
+     */
+    public void setPose(ArcPose pose)
+    {
+        pinpoint.setPosition(new Pose2D(DistanceUnit.MM, pose.x, pose.y, AngleUnit.RADIANS, pose.heading));
+        currentPose.copy(pose);
+    }
+
+    /**
      * Restablece la posición y la IMU del sensor Pinpoint a los valores iniciales (cero)
      * y reinicia la pose interna del robot.
      */
