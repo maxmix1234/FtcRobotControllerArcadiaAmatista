@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.Autos;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-@Autonomous(name = "Rojo - Garden Tip + Park", group = "BioBuzz", preselectTeleOp = "Codigo")
+@Autonomous(name = "Rojo Garden", group = "BioBuzz", preselectTeleOp = "Codigo")
 public class AutoRedGardenTip extends BioBuzzAutoBase
 {
     @Override
