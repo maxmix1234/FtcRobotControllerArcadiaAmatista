@@ -23,7 +23,8 @@ import java.util.function.BooleanSupplier;
  *   LOADING_TIP  : recto (90°) junto al LOADING ZONE   -> LANZA 4 POLLEN al CELL -> PARK. (20 + 3 + 5)
  *   GARDEN_TIP   : recto (90°) junto al GARDEN         -> LANZA 4 POLLEN al CELL -> PARK. (20 + 3 + 5)
  *   C1_TIP       : baldosa C1 contra la pared del público, de frente a la abertura del CELL
- *                  -> avanza a C2 -> LANZA -> PARK.                                     (20 + 3 + 5)
+ *                  -> avanza a C2 -> LANZA (TIP 1) -> recoge los 4 POLLEN del GARDEN
+ *                  -> sube por la columna B -> LANZA desde C5 al otro CELL (TIP 2) -> PARK. (20 + 20 + 3 + 5 = 48)
  *   B6_TIP       : baldosa B6, recto (90°), el frente contra la pared trasera
  *                  -> baja por la columna B -> LANZA desde C2 -> PARK.                  (20 + 3 + 5)
  * (Azul: C1 -> D6 y B6 -> E1, por la rotación de 180°.)
@@ -121,6 +122,14 @@ public abstract class BioBuzzAutoBase extends LinearOpMode
     //   x = -25.5 / 2 = -12.75      y = -(42.91 / 2) · cos 30° = -18.6     (baldosa C3)
     public static double CELL_X = -12.75;
     public static double CELL_OPENING_Y = -18.6;
+    // Abertura del OTRO CELL del HIVE rojo (lado de la pared trasera). Mira hacia arriba después del
+    // primer TIP. El HIVE es simétrico respecto a su pivote, así que está en y = +18.6, mirando a la pared trasera.
+    public static double CELL2_OPENING_Y = 18.6;
+
+    // ---- Recolección del GARDEN (solo C1_TIP, para el segundo TIP) ----
+    public static double INTAKE_COLLECT_POWER = 0.5;   // igual que el intake de Codigo
+    public static double COLLECT_MAX_POWER    = 0.35;  // velocidad máxima mientras barre el GARDEN
+    public static double COLLECT_SETTLE_S     = 0.4;   // intake encendido un poco más al terminar
 
     private static final double NOMINAL_VOLTAGE = 12.0;
 
@@ -178,6 +187,12 @@ public abstract class BioBuzzAutoBase extends LinearOpMode
         String[] beforeNames;
         ArcPose[] after;           // tramos después de lanzar, antes del PARK
         String[] afterNames;
+        // Segundo TIP (solo C1_TIP): recoger del GARDEN y lanzar al otro CELL
+        ArcPose[] collect = null;
+        String[] collectNames = null;
+        ArcPose launch2 = null;
+        ArcPose[] before2 = null;
+        String[] before2Names = null;
 
         switch (routine())
         {
@@ -216,11 +231,27 @@ public abstract class BioBuzzAutoBase extends LinearOpMode
                 // eje del HIVE rojo y mirando a la pared trasera: ya apunta de frente a la abertura del CELL.
                 // Columna C (x de -24 a 0), lejos del GARDEN (A1) y del FLOWER de la pared del público (costura D/E).
                 start  = field(CELL_X, -FIELD_HALF + ROBOT_HALF_LENGTH, 90);
-                launch = launchPose;   // avanza derecho hasta C2
+                launch = launchPose;   // avanza derecho hasta C2: PRIMER TIP
                 before = new ArcPose[]{launch};
-                beforeNames = new String[]{"A LANZAR"};
-                after  = new ArcPose[]{laneB2};
-                afterNames = new String[]{"CARRIL B2"};
+                beforeNames = new String[]{"A LANZAR 1"};
+
+                // SEGUNDO TIP. Después del primero, el otro CELL del HIVE rojo queda hacia arriba
+                // (abertura en y = +18.6, mirando a la pared trasera). Se recogen los 4 POLLEN del GARDEN
+                // (A1, en línea contra la pared del público desde la esquina x = -72) y se lanzan desde C5.
+                // Todo el segundo tramo va a -90° (mirando a la pared del público): un solo giro de 180°.
+                double gy = -FIELD_HALF + ROBOT_HALF_LENGTH + 0.5;                  // frente a 0.5 in de la pared
+                after  = new ArcPose[]{field(-46, -58, -90)};                       // gira y se acerca al GARDEN
+                afterNames = new String[]{"AL GARDEN"};
+                collect = new ArcPose[]{field(-46, gy, -90),                        // frente sobre el GARDEN
+                                        field(-FIELD_HALF + ROBOT_HALF_WIDTH + 0.5, gy, -90)}; // barre hacia la esquina
+                collectNames = new String[]{"ENTRANDO AL GARDEN", "RECOGIENDO POLLEN"};
+                launch2 = aimedAtCell(CELL_X, CELL2_OPENING_Y + LAUNCH_DISTANCE_IN, CELL2_OPENING_Y);   // baldosa C5
+                before2 = new ArcPose[]{field(colCenter('B') - 4.0, rowCenter(2), -90),  // carril B2
+                                        field(colCenter('B') - 4.0, launch2Y(), -90),    // sube por la columna B hasta B5
+                                        launch2};
+                before2Names = new String[]{"CARRIL B2", "CARRIL B5", "A LANZAR 2"};
+                // PARK en A5 sin girar (sigue a -90°), justo al lado de C5
+                park = field(-FIELD_HALF + ROBOT_HALF_WIDTH + 1.0, LOADING_ZONE_CENTER_Y, -90);
                 break;
             }
             case B6_TIP:
@@ -267,6 +298,8 @@ public abstract class BioBuzzAutoBase extends LinearOpMode
                 telemetry.addLine("Robot RECTO en la baldosa " + (isRed() ? "C1" : "D6") + ", parte trasera contra la pared "
                         + (isRed() ? "del público" : "trasera") + ",");
                 telemetry.addLine("centrado frente al HIVE " + (isRed() ? "rojo" : "azul") + " y mirando hacia él.");
+                telemetry.addLine("2 TIPS: lanza en " + (isRed() ? "C2" : "D5") + ", recoge el POLLEN del GARDEN y lanza en "
+                        + (isRed() ? "C5" : "D2") + ". Deja libre el GARDEN para este robot.");
             }
             else if (routine() == Routine.B6_TIP)
             {
@@ -318,6 +351,28 @@ public abstract class BioBuzzAutoBase extends LinearOpMode
         for (int i = 0; i < after.length && opModeIsActive(); i++)
         {
             goTo(after[i], afterNames[i], auto);
+        }
+
+        // ----- Segundo TIP: recoger 4 POLLEN del GARDEN y lanzarlos al otro CELL -----
+        if (collect != null && launch2 != null && opModeIsActive())
+        {
+            intake.setPower(INTAKE_COLLECT_POWER);
+            follower.setMaxPower(COLLECT_MAX_POWER);   // despacio para no empujar el POLLEN
+            for (int i = 0; i < collect.length && opModeIsActive(); i++)
+            {
+                goTo(collect[i], collectNames[i], auto);
+            }
+            follower.setMaxPower(0.8);
+            holdUntil(collect[collect.length - 1], COLLECT_SETTLE_S, "RECOGIENDO POLLEN", auto, () -> false);
+            intake.setPower(0);
+
+            ElapsedTime spin2 = new ElapsedTime();
+            shooterOn();   // acelera mientras va a C5
+            for (int i = 0; i < before2.length && opModeIsActive(); i++)
+            {
+                goTo(before2[i], before2Names[i], auto);
+            }
+            if (opModeIsActive()) shootPreloads(launch2, spin2, auto);
         }
 
         if (opModeIsActive()) goTo(park, "PARK", auto);
@@ -435,8 +490,20 @@ public abstract class BioBuzzAutoBase extends LinearOpMode
      */
     private ArcPose aimedAtCell(double xIn, double yIn)
     {
-        double aim = Math.toDegrees(Math.atan2(CELL_OPENING_Y - yIn, CELL_X - xIn));
+        return aimedAtCell(xIn, yIn, CELL_OPENING_Y);
+    }
+
+    /** Igual, pero apuntando a la abertura de un CELL en y = cellY (sobre el eje del HIVE, x = CELL_X). */
+    private ArcPose aimedAtCell(double xIn, double yIn, double cellY)
+    {
+        double aim = Math.toDegrees(Math.atan2(cellY - yIn, CELL_X - xIn));
         return field(xIn, yIn, aim - SHOOTER_FACING_DEG);
+    }
+
+    /** y (lado rojo) de la pose del segundo lanzamiento, en la baldosa C5. */
+    private double launch2Y()
+    {
+        return CELL2_OPENING_Y + LAUNCH_DISTANCE_IN;
     }
 
     private double voltageComp(double power)
